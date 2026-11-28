@@ -10,7 +10,7 @@ The template is free for life and open source.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/praxham/free-online-shop-template/main/free-online-shop-template-desktop.png" alt="Shop on desktop" width="78%" />
-  <img src="https://raw.githubusercontent.com/praxham/free-online-shop-template/main/free-online-shop-template-mobile.png" alt="Shop on mobile" width="19%" />
+  <img src="https://raw.githubusercontent.com/praxham/free-online-shop-template/main/free-online-shop-template-mobile.png?v=2" alt="Shop on mobile" width="19%" />
 </p>
 
 ---
