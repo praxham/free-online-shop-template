@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Online Shop Template</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="flex min-h-screen flex-col bg-stone-50 text-stone-900">
+    <header class="border-b border-stone-200 bg-white">
+      <div class="mx-auto max-w-6xl px-4 py-4">
+        <a href="index.html" class="text-xl font-bold"
+          >Free Online Shop Template</a
+        >
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 p-4 lg:px-4 lg:py-8">
+      <p id="missing" class="mb-8" hidden>Product not found.</p>
+
+      <section id="detail" class="mb-12" hidden>
+        <a href="index.html" class="font-semibold hover:underline"
+          >&lsaquo; All products</a
+        >
+        <div class="mt-6 grid gap-8 md:grid-cols-2">
+          <img id="image_url" class="w-full" />
+          <div>
+            <h1 id="name" class="text-3xl font-bold"></h1>
+            <p id="price" class="mt-2 text-2xl"></p>
+            <p id="details" class="mt-4 text-stone-600"></p>
+            <button
+              id="buy"
+              type="button"
+              class="mt-6 cursor-pointer bg-stone-900 px-5 py-3 text-white disabled:opacity-50"
+            >
+              Buy now
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <h2 id="heading" class="text-3xl font-bold">Products</h2>
+
+      <div
+        id="products"
+        class="mt-4 lg:mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+      ></div>
+    </main>
+
+    <footer
+      class="border-t border-stone-200 py-6 text-center text-sm text-stone-500"
+    >
+      &copy; 2026 Free Online Shop Template
+    </footer>
+
+    <template id="product-card">
+      <article
+        class="flex flex-col overflow-hidden border border-stone-200 bg-white transition hover:shadow-md"
+      >
+        <img class="aspect-square w-full object-cover" loading="lazy" />
+        <div class="flex flex-1 flex-col p-4">
+          <h3 class="font-semibold"><a class="hover:underline"></a></h3>
+          <p class="mt-1 flex-1 text-sm text-stone-600"></p>
+          <div class="mt-4 flex items-center justify-between">
+            <span class="text-lg font-bold"></span>
+            <button
+              type="button"
+              class="cursor-pointer bg-stone-900 px-3 py-2 text-sm text-white hover:bg-stone-700 disabled:opacity-50"
+            >
+              Buy now
+            </button>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="products.js"></script>
+    <script>
+      // Fill in your details before taking payments
+      const STORE = {
+        upiId: "prathampatankar1234@okicici", // your UPI ID
+        name: "Free Online Shop Template",
+        contactType: "email", // "whatsapp" or "email"
+        contact: "prathampatankar1234@gmail.com", // where customers send the UTR
+        // paypalMeURL: "https://paypal.me/prathampatankar",
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const formatPrice = (price) => "₹" + price.toLocaleString("en-IN");
+
+      const slug = new URLSearchParams(location.search).get("slug");
+      const selected = products.find((p) => p.slug === slug);
+
+      const igEmbed = (product) => {
+        const box = document.createElement("div");
+        box.className = "relative aspect-square w-full overflow-hidden";
+        const frame = document.createElement("iframe");
+        frame.src = new URL("embed/", product.ig_content_url).href;
+        frame.title = product.name;
+        frame.loading = "lazy";
+        frame.scrolling = "no";
+        frame.className =
+          "absolute left-0 h-[calc(100%+300px)] w-full border-0";
+        box.append(frame);
+        return box;
+      };
+
+      if (selected) {
+        document.title = selected.name;
+        if (selected.ig_content_url) {
+          $("image_url").replaceWith(igEmbed(selected));
+        } else {
+          $("image_url").src = selected.image_url;
+          $("image_url").alt = selected.name;
+        }
+        $("name").textContent = selected.name;
+        $("price").textContent = formatPrice(selected.price);
+        $("details").textContent = selected.details || selected.description;
+        $("buy").onclick = () =>
+          createAndTriggerPaymentLink(selected, $("buy"));
+        $("detail").hidden = false;
+        $("heading").textContent = "More products";
+      } else if (slug) {
+        $("missing").hidden = false;
+      }
+
+      for (const product of products) {
+        if (product === selected) continue;
+
+        const card = $("product-card").content.cloneNode(true);
+        const url = "index.html?slug=" + encodeURIComponent(product.slug);
+
+        let media = card.querySelector("img");
+        if (product.ig_content_url) {
+          const embed = igEmbed(product);
+          media.replaceWith(embed);
+          media = embed;
+        } else {
+          media.src = product.image_url;
+          media.alt = product.name;
+        }
+        media.classList.add("cursor-pointer");
+        media.onclick = () => (location.href = url);
+
+        const link = card.querySelector("h3 a");
+        link.href = url;
+        link.textContent = product.name;
+        card.querySelector("p").textContent =
+          product.description.split(/(?<=[.!?])\s+/)[0];
+        card.querySelector("span").textContent = formatPrice(product.price);
+        const button = card.querySelector("button");
+        button.onclick = () => createAndTriggerPaymentLink(product, button);
+        $("products").append(card);
+      }
+
+      async function createAndTriggerPaymentLink(product, button) {
+        const upiId = STORE.upiId;
+        const paypalMeURL = STORE.paypalMeURL;
+
+        if (!upiId && !paypalMeURL) {
+          alert(
+            "No payment method configured. Add a UPI ID or PayPal link to accept payments.",
+          );
+          return;
+        }
+
+        if (upiId && !STORE.contact) {
+          alert("Please set a store contact before enabling UPI payments.");
+          return;
+        }
+
+        if (
+          (!upiId && paypalMeURL && STORE.contactType !== "email") ||
+          !STORE.contact
+        ) {
+          alert(
+            "Please set a store contact email before enabling PayPal payments.",
+          );
+          return;
+        }
+
+        const tab = window.open("", "_blank");
+        if (!tab) {
+          alert("Please allow popups to continue to payment.");
+          return;
+        }
+        tab.opener = null;
+        tab.document.write(`
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Payment</title>
+        <p style="font-family: sans-serif; text-align: center; margin-top: 32px; font-weight: 600; color: #808080;">
+          Loading payment link, please wait...
+        </p>
+      `);
+
+        button.disabled = true;
+
+        try {
+          if (upiId) {
+            const res = await fetch(
+              "https://miv-pay.vercel.app/api/generate-link",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  pa: upiId,
+                  pn: STORE.name,
+                  am: String(product.price),
+                  tn: product.name,
+                  ct: STORE.contactType,
+                  ci: STORE.contact,
+                }),
+              },
+            );
+            const result = await res.json();
+            if (!res.ok || !result.success)
+              throw new Error(result.message || res.status);
+            tab.location.href = result.data.link;
+          } else {
+            tab.location.href = `${paypalMeURL.replace(/\/$/, "")}/${product.price}USD`;
+            const subject = encodeURIComponent(
+              `Payment Confirmation: ${product.name}`,
+            );
+            const body = encodeURIComponent(
+              `Hi ${STORE.name},\n\n` +
+                `I have purchased "${product.name}" ($${product.price} USD) and completed the payment via PayPal.\n\n` +
+                `Please check your PayPal account to confirm receipt of the payment.\n\n` +
+                `PayPal Transaction ID / Email: [Enter your PayPal email or transaction ID here]\n\n` +
+                `Thank you!`,
+            );
+
+            location.href = `mailto:${STORE.contact}?subject=${subject}&body=${body}`;
+          }
+        } catch (error) {
+          console.error(error);
+          tab.close();
+          alert("Could not create the payment link. Please try again.");
+        } finally {
+          button.disabled = false;
+        }
+      }
+    </script>
+  </body>
+</html>
